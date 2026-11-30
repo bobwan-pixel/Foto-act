@@ -21,11 +21,11 @@ Bot ini bukan bagian dari server State Side Roleplay dan tidak memiliki akses la
 
 | Command | Format | Fungsi | Akses |
 |---|---|---|---|
-| !cekic | !cekic <UCP> \| <Nama_Karakter> | Cek nama IC otomatis, hasil publik di channel yang sama | Anggota yang dapat mengakses channel |
-| !stats | !stats + lampiran screenshot | OCR stats otomatis dan tabel di thread yang sama | Anggota yang dapat mengakses thread |
+| !cekic | !cekic <UCP> \| <Nama_Karakter> | Cek nama IC otomatis, hasil publik di channel yang sama | semua |
+| !stats | !stats + lampiran screenshot | OCR stats otomatis dan tabel di thread yang sama | approve yang punya role approve|
 | !addrole | !addrole @anggota @role | Memberikan role yang masuk whitelist | Hanya role Cartel De Juàrez |
 | !tbrole | !tbrole @anggota @role | Take back/mencabut role whitelist | Hanya role Cartel De Juàrez |
-| !help | !help | Bantuan command | Semua anggota |
+| !help | !help | Bantuan command | Semua pengguna |
 
 ## 4. Alur !cekic otomatis
 
