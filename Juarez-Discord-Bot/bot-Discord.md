@@ -23,7 +23,7 @@ Bot ini bukan bagian dari server State Side Roleplay dan tidak memiliki akses la
 |---|---|---|---|
 | !cekic | !cekic <UCP> \| <Nama_Karakter> | Cek nama IC otomatis, hasil publik di channel yang sama | semua |
 | !stats | !stats + lampiran screenshot | OCR stats otomatis dan tabel di thread yang sama | Hanya pengguna yang memiliki role APPROVE |
-| !approve | !approve @anggota | Memberikan role APPROVE agar anggota bisa memakai !stats | Hanya DEV/LEADER/REVIEWER yang diizinkan |
+| !approve | !approve @anggota | Memberikan role APPROVE agar anggota bisa memakai !stats | semua |
 | !addrole | !addrole @anggota @role | Memberikan role yang masuk whitelist | Hanya role Cartel De Juàrez |
 | !tbrole | !tbrole @anggota @role | Take back/mencabut role whitelist | Hanya role Cartel De Juàrez |
 | !help | !help | Bantuan command | Semua pengguna |
