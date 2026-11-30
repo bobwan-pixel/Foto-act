@@ -22,7 +22,8 @@ Bot ini bukan bagian dari server State Side Roleplay dan tidak memiliki akses la
 | Command | Format | Fungsi | Akses |
 |---|---|---|---|
 | !cekic | !cekic <UCP> \| <Nama_Karakter> | Cek nama IC otomatis, hasil publik di channel yang sama | semua |
-| !stats | !stats + lampiran screenshot | OCR stats otomatis dan tabel di thread yang sama | approve yang punya role approve|
+| !stats | !stats + lampiran screenshot | OCR stats otomatis dan tabel di thread yang sama | Hanya pengguna yang memiliki role APPROVE |
+| !approve | !approve @anggota | Memberikan role APPROVE agar anggota bisa memakai !stats | Hanya DEV/LEADER/REVIEWER yang diizinkan |
 | !addrole | !addrole @anggota @role | Memberikan role yang masuk whitelist | Hanya role Cartel De Juàrez |
 | !tbrole | !tbrole @anggota @role | Take back/mencabut role whitelist | Hanya role Cartel De Juàrez |
 | !help | !help | Bantuan command | Semua pengguna |
@@ -47,9 +48,22 @@ BASIS    : Mexican-American RP naming pattern
 
 Rules nama disimpan terpisah, misalnya config/name-rules.json. Normalisasi huruf besar/kecil, spasi, underscore, tanda hubung, dan aksen. Sediakan daftar nama depan, nama keluarga, variasi ejaan, pola susunan nama, serta pengecualian yang bisa diedit dev. Rules hanya untuk karakter fiksi RP.
 
-## 5. Alur !stats otomatis
+## 5. Command !approve dan alur !stats otomatis
 
-1. Anggota membuat thread Discord sendiri di channel yang disediakan Juarez. Bot tidak membuat thread otomatis.
+### !approve
+
+- Format: `!approve @anggota`.
+- Command ini memberikan role Discord khusus bernama/terkonfigurasi `APPROVE_ROLE_ID` kepada anggota yang ditandai layak oleh petinggi.
+- Role APPROVE adalah role akses pemeriksaan stats, terpisah dari role faction `Cartel De Juàrez`.
+- Hanya role DEV, LEADER, atau REVIEWER yang Role ID-nya telah dikonfigurasi yang boleh menjalankan `!approve`. Jangan memberi akses berdasarkan nama role saja.
+- Bot memeriksa target, mencegah pemberian role ganda, memeriksa hierarki role bot, lalu mencatat pemberi, penerima, waktu, dan hasil ke audit log.
+- Bot mengirim konfirmasi di channel yang sama atau secara ephemeral sesuai konfigurasi privasi.
+- `!approve` hanya memberikan role APPROVE. Command ini tidak memberikan role faction dan tidak mengubah permission `!addrole`/`!tbrole`.
+- Jika pengguna belum punya role APPROVE, `!stats` ditolak dengan pesan bahwa mereka harus meminta petinggi menjalankan `!approve` terlebih dahulu.
+
+### Alur !stats otomatis
+
+1. Anggota yang sudah memiliki role APPROVE membuat thread Discord sendiri di channel yang disediakan Juarez. Bot tidak membuat thread otomatis.
 2. Anggota mengirim !stats dengan screenshot stats sebagai attachment pada pesan command yang sama, di dalam thread tersebut.
 3. Bot otomatis memproses screenshot dengan OCR.
 4. Bot membuat tabel stats dan mengirimnya ke thread yang sama.
@@ -57,7 +71,8 @@ Rules nama disimpan terpisah, misalnya config/name-rules.json. Normalisasi huruf
 6. Jika ada hasil !cekic sebelumnya, bot dapat mencocokkan UCP/nama IC sebagai pemeriksaan konsistensi. Jika berbeda, tandai MISMATCH / REVIEW. Jika belum ada, tandai NOT VERIFIED.
 7. Bot tidak membuat thread baru dan tidak memindahkan proses ke DM.
 8. Jika command dipakai di luar thread, bot meminta pengguna membuat thread terlebih dahulu.
-9. Thread publik terlihat oleh anggota yang punya akses ke channel induk. Jika UCP harus dibatasi, anggota perlu membuat private thread sesuai pengaturan Discord.
+9. Pengguna wajib memiliki role APPROVE. Jika tidak, bot menolak command sebelum OCR berjalan.
+10. Thread publik terlihat oleh anggota yang punya akses ke channel induk. Jika UCP harus dibatasi, anggota perlu membuat private thread sesuai pengaturan Discord.
 
 ### Field OCR
 
@@ -138,7 +153,15 @@ Setelah tombol Kirim berhasil:
 
 Close tidak sama dengan Kirim. Close tidak mempublikasikan apa pun.
 
-## 9. Permission !addrole dan !tbrole
+## 9. Permission !approve
+
+- `!approve @anggota` hanya dapat digunakan role DEV, LEADER, atau REVIEWER yang ID-nya dikonfigurasi.
+- Role target yang diberikan adalah `APPROVE_ROLE_ID`, bukan role faction `Cartel De Juàrez`.
+- Role APPROVE tidak boleh dimasukkan ke whitelist `MANAGED_ROLE_IDS` untuk menghindari tumpang tindih fungsi.
+- Hanya bot dengan permission Manage Roles dan posisi role bot di atas role APPROVE yang dapat memberikan role.
+- Catat semua grant, kegagalan, dan pencabutan role APPROVE di audit log.
+
+## 10. Permission !addrole dan !tbrole
 
 Kedua command hanya dapat digunakan oleh anggota yang memiliki role Discord **Cartel De Juàrez**.
 
@@ -152,7 +175,7 @@ Kedua command hanya dapat digunakan oleh anggota yang memiliki role Discord **Ca
 - Cegah pengguna mengubah role dirinya sendiri atau target terlarang sesuai konfigurasi.
 - Catat pelaku, target, role, waktu, dan aksi ke audit log.
 
-## 10. Command konfigurasi DEV
+## 11. Command konfigurasi DEV
 
 Hanya role DEV yang dikonfigurasi atau pemilik server yang dapat memakai command konfigurasi. Saat setup awal DEV belum diatur, hanya pemilik server yang boleh mengatur.
 
@@ -162,6 +185,8 @@ Hanya role DEV yang dikonfigurasi atau pemilik server yang dapat memakai command
 | !setreviewerrole @role | Menetapkan role reviewer |
 | !setleaderrole @role | Menetapkan role petinggi |
 | !setjuarezrole @role | Menetapkan role Cartel De Juàrez |
+| !setapproverole @role | Menetapkan role APPROVE yang menjadi syarat akses !stats |
+| !setapprovers @role... | Menetapkan role DEV/LEADER/REVIEWER yang boleh menjalankan !approve |
 | !setmanagedroles @role... | Mengatur whitelist role !addrole/!tbrole |
 | !setresultchannel #channel | Menentukan channel hasil final |
 | !setminlevel angka | Mengatur minimum level |
@@ -170,11 +195,11 @@ Hanya role DEV yang dikonfigurasi atau pemilik server yang dapat memakai command
 
 Semua pengecekan permission menggunakan Role ID. Jangan pernah memberi akses berdasarkan nama role yang dikirim sebagai teks.
 
-## 11. Database minimum
+## 12. Database minimum
 
 Simpan sekurangnya:
 
-- users: discord_user_id, ucp, ic_name, created_at
+- users: discord_user_id, ucp, ic_name, approved_role_granted_at, approved_by, created_at
 - ic_checks: user_id, ucp, ic_name, result, reason, checked_at, override_by
 - stats_sessions: session_id, user_id, thread_id, screenshot_message_id, parsed_data_json, status, created_at, updated_at, published_at, result_message_id, closed_at
 - warning_details: session_id, warning_number, warning_type, action_taken, completed_at
@@ -183,7 +208,7 @@ Simpan sekurangnya:
 
 Jangan simpan token bot atau data rahasia di database yang bisa dibaca anggota.
 
-## 12. State machine
+## 13. State machine
 
 IC_CHECKED (PASS / NOT_MATCH / NEEDS_REVIEW) → STATS_SUBMITTED → OCR_DONE → DATA_CONFIRMED → WARNING_DETAILS_REQUIRED (jika warning > 0) → READY_TO_SEND → PUBLISHED → CLOSED.
 
@@ -195,7 +220,7 @@ Aturan:
 - Interaksi lama atau tombol dari sesi tertutup harus ditolak dengan pesan yang jelas.
 - Simpan audit log untuk edit, close, publish, role changes, dan staff override.
 
-## 13. Permission Discord yang diperlukan
+## 14. Permission Discord yang diperlukan
 
 - View Channels
 - Send Messages
@@ -208,13 +233,14 @@ Aturan:
 
 Jangan meminta Administrator. Bot tidak perlu Create Private Threads karena anggota membuat thread sendiri.
 
-## 14. Struktur project yang disarankan
+## 15. Struktur project yang disarankan
 
 juarez-discord-bot/
   src/
     commands/
       cekic.js
       stats.js
+      approve.js
       addrole.js
       tbrole.js
       help.js
@@ -238,26 +264,28 @@ juarez-discord-bot/
   package.json
   README.md
 
-## 15. Acceptance criteria
+## 16. Acceptance criteria
 
 1. !cekic <UCP> | <Nama_Karakter> otomatis memeriksa nama IC.
-2. Hasil !cekic muncul di channel yang sama dengan command dan dapat dilihat anggota yang punya akses channel.
-3. Hasil nama memiliki status PASS, NOT MATCH, atau NEEDS REVIEW.
-4. Anggota membuat thread sendiri; bot tidak membuat thread otomatis.
-5. !stats berjalan otomatis di thread valid tanpa menunggu approval IC manual.
-6. !stats menerima screenshot dan OCR membaca nama IC, UCP, level, score, story, serta warnings/warm.
-7. Bot membuat tabel stats di thread yang sama.
-8. OCR tidak boleh menebak data yang tidak terbaca.
-9. Jika warning/warm > 0, bot otomatis meminta jenis warning dan tindakan yang dilakukan.
-10. Tabel menyediakan tombol Kirim, Edit, dan Close.
-11. Edit memperbarui tabel yang sama; Kirim menerbitkan hasil final; Close menutup sesi tanpa menerbitkan.
-12. Hasil tidak bisa dikirim sebelum data wajib lengkap dan detail warning diisi.
-13. Hasil final tidak menyertakan screenshot mentah atau data sensitif yang tidak perlu.
-14. !addrole dan !tbrole hanya dapat digunakan pemegang role Cartel De Juàrez dan hanya mengelola role whitelist.
-15. Hanya DEV/pemilik server yang dapat mengubah konfigurasi.
-16. Bot mencegah publikasi ganda dan pulih setelah restart.
-17. Semua permission, command, OCR, modal, thread, dan privasi diuji di server uji sebelum dipakai.
+2. !approve @anggota hanya dapat dijalankan DEV/LEADER/REVIEWER yang diizinkan dan memberikan role APPROVE.
+3. !stats ditolak jika pengguna tidak memiliki role APPROVE.
+4. Hasil !cekic muncul di channel yang sama dengan command dan dapat dilihat anggota yang punya akses channel.
+5. Hasil nama memiliki status PASS, NOT MATCH, atau NEEDS REVIEW.
+6. Anggota membuat thread sendiri; bot tidak membuat thread otomatis.
+7. !stats berjalan otomatis di thread valid hanya untuk pengguna dengan role APPROVE.
+8. !stats menerima screenshot dan OCR membaca nama IC, UCP, level, score, story, serta warnings/warm.
+9. Bot membuat tabel stats di thread yang sama.
+10. OCR tidak boleh menebak data yang tidak terbaca.
+11. Jika warning/warm > 0, bot otomatis meminta jenis warning dan tindakan yang dilakukan.
+12. Tabel menyediakan tombol Kirim, Edit, dan Close.
+13. Edit memperbarui tabel yang sama; Kirim menerbitkan hasil final; Close menutup sesi tanpa menerbitkan.
+14. Hasil tidak bisa dikirim sebelum data wajib lengkap dan detail warning diisi.
+15. Hasil final tidak menyertakan screenshot mentah atau data sensitif yang tidak perlu.
+16. !addrole dan !tbrole hanya dapat digunakan pemegang role Cartel De Juàrez dan hanya mengelola role whitelist.
+17. Hanya DEV/pemilik server yang dapat mengubah konfigurasi.
+18. Bot mencegah publikasi ganda dan pulih setelah restart.
+19. Semua permission, command, OCR, modal, thread, dan privasi diuji di server uji sebelum dipakai.
 
-## 16. Instruksi pengerjaan
+## 17. Instruksi pengerjaan
 
 Bangun bot bertahap. Prioritaskan command dasar, permission, database, dan audit log terlebih dahulu. Setelah itu implementasikan !cekic otomatis, OCR !stats, form warning, tombol Kirim/Edit/Close, lalu pengujian. Berikan kode lengkap per file, instruksi CMD langkah demi langkah, .env.example, dan README. Jangan mengarang Role ID, Channel ID, minimum level, atau aturan detail faction; buat konfigurasi yang bisa diisi pemilik server.
