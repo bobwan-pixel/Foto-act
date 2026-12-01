@@ -53,7 +53,7 @@ Isi ID yang sudah diketahui di `.env` atau jalankan command setup sebagai server
 | `APPROVE_ROLE_ID` | ID role akses !stats |
 | `MANAGED_ROLE_IDS` | Whitelist role untuk !addrole/!tbrole |
 | `RESULT_CHANNEL_ID` | Channel hasil final |
-| `MIN_LEVEL` | Minimum level faction, default 0 sampai dikonfigurasi |
+| `MIN_LEVEL` | Minimum level faction; kosong berarti REVIEW sampai DEV mengatur nilai |
 | `PRIVACY_HIDE_UCP` | true menyembunyikan UCP di embed |
 | `SESSION_TIMEOUT_MINUTES` | Default 30 menit |
 | `NAME_MODE` | review (default) atau strict |
@@ -98,7 +98,7 @@ Satu member hanya boleh punya satu sesi aktif. Sesi disimpan di `data/juarez.sql
 - OCR perlu mengunduh data bahasa Tesseract saat pertama kali dipakai; koneksi internet dibutuhkan saat awal.
 - Rules nama di `config/name-rules.json` adalah daftar awal yang harus ditinjau dan disesuaikan staff. Ini bukan penilaian etnis/identitas anggota.
 - Close confirmation dan tombol hanya dapat digunakan oleh pemilik sesi atau reviewer. Published sessions tidak dapat diedit ulang.
-- Minimum level default 0 sengaja tidak dikarang. Atur sesuai ketentuan faction.
+- Minimum level tidak diberi angka default. Sebelum DEV mengatur `MIN_LEVEL` atau menjalankan `!setminlevel`, Level Check berstatus REVIEW dan tombol Kirim tetap nonaktif.
 - SQLite file berisi data internal dan harus tetap privat. Backup folder `data` dengan akses terbatas.
 
 ## Troubleshooting
