@@ -17,7 +17,7 @@ Bot internal Discord untuk Cartel de Juàrez. Implementasi mengikuti `bot-Discor
 - Windows CMD / PowerShell.
 
 ## Setup Windows CMD
-Dari folder `Juarez-Discord-Bot`:
+Dari root repository `Foto-act`:
 
 ```bat
 copy .env.example .env
