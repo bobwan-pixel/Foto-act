@@ -9,6 +9,7 @@ function detailsFor(id) {
 function canPublish(session) {
   if (!session || session.status === 'PUBLISHED' || session.status === 'CLOSED') return false;
   const data = JSON.parse(session.parsed_data_json);
+  if (setting('min_level', process.env.MIN_LEVEL || '') === '') return false;
   if (!data.icName || data.icName === 'UNREADABLE' || data.level === null ||
       data.score === 'UNREADABLE' || data.story === 'UNKNOWN' || data.warnings === null) return false;
   const details = detailsFor(session.session_id);
