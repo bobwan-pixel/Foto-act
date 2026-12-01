@@ -28,7 +28,7 @@ async function command(message) {
   if (name === 'help') {
     return safeReply(message, [
       '**JUAREZ BOT COMMANDS**',
-      '`!cekic <UCP> | <Nama_Karakter>` - cek nama IC',
+      '`!cekic <UCP> | <Nama_Karakter>` - cek nama IC\n      `!overrideic @anggota PASS / MATCH | alasan` - staff override dengan audit log',
       '`!stats` + lampiran screenshot - OCR di thread sendiri (role APPROVE)',
       '`!approve @anggota` - memberikan role APPROVE (staff terkonfigurasi)',
       '`!addrole @anggota @role` / `!tbrole @anggota @role` - kelola whitelist (role faction)',
@@ -58,6 +58,23 @@ async function command(message) {
         { name: 'BASIS', value: result.reason }
       ).setFooter({ text: 'RP fictional-name rules only. NEEDS REVIEW is not a rejection.' });
     return message.channel.send({ embeds: [embed] });
+  }
+
+  if (name === 'overrideic') {
+    if (!canApprove(message.member)) return safeReply(message, 'Akses ditolak. Hanya staff yang diizinkan dapat melakukan override.');
+    const targetId = memberIdList(rest)[0];
+    if (!targetId) return safeReply(message, usage('overrideic @anggota PASS / MATCH | alasan'));
+    const remaining = rest.replace(/<@!?\\d{15,22}>/, '').trim();
+    const parts = remaining.split('|').map(x => x.trim());
+    const allowed = ['PASS / MATCH','NOT MATCH','NEEDS REVIEW'];
+    const result = allowed.find(x => x.toLowerCase() === (parts[0] || '').toLowerCase());
+    const reason = parts.slice(1).join(' | ');
+    if (!result || !reason || reason.length < 5) return safeReply(message, usage('overrideic @anggota PASS / MATCH | alasan minimal 5 karakter'));
+    const latest = db.prepare('SELECT id FROM ic_checks WHERE user_id=? ORDER BY id DESC LIMIT 1').get(targetId);
+    if (!latest) return safeReply(message, 'Belum ada hasil !cekic untuk anggota tersebut.');
+    db.prepare('UPDATE ic_checks SET result=?,reason=?,override_by=? WHERE id=?').run(result, 'STAFF OVERRIDE: ' + reason, message.author.id, latest.id);
+    audit(message.author.id, 'IC_NAME_OVERRIDE', targetId, { checkId: latest.id, result, reason });
+    return safeReply(message, `Hasil IC check terbaru untuk <@!${targetId}> diubah menjadi **${result}**. Alasan dicatat di audit log.`);
   }
 
   if (name === 'stats') {
