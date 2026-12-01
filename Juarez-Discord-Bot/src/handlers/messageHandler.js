@@ -64,7 +64,7 @@ async function command(message) {
     if (!canApprove(message.member)) return safeReply(message, 'Akses ditolak. Hanya staff yang diizinkan dapat melakukan override.');
     const targetId = memberIdList(rest)[0];
     if (!targetId) return safeReply(message, usage('overrideic @anggota PASS / MATCH | alasan'));
-    const remaining = rest.replace(/<@!?\\d{15,22}>/, '').trim();
+    const remaining = rest.replace(/<@!?[0-9]{15,22}>/, '').trim();
     const parts = remaining.split('|').map(x => x.trim());
     const allowed = ['PASS / MATCH','NOT MATCH','NEEDS REVIEW'];
     const result = allowed.find(x => x.toLowerCase() === (parts[0] || '').toLowerCase());
