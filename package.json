@@ -2,16 +2,16 @@
   "name": "foto-act-juarez-discord-bot",
   "version": "1.0.0",
   "private": true,
-  "description": "Root deployment entry for the Juarez Discord bot",
-  "main": "Juarez-Discord-Bot/src/index.js",
+  "description": "Juarez Discord bot",
+  "main": "src/index.js",
   "type": "commonjs",
   "engines": {
     "node": ">=20.11.0"
   },
   "scripts": {
-    "start": "node Juarez-Discord-Bot/src/index.js",
-    "dev": "node --watch Juarez-Discord-Bot/src/index.js",
-    "check": "node --check Juarez-Discord-Bot/src/index.js && node --check Juarez-Discord-Bot/src/database/db.js && node --check Juarez-Discord-Bot/src/handlers/interactions.js && node --check Juarez-Discord-Bot/src/handlers/messageHandler.js && node --check Juarez-Discord-Bot/src/services/permissions.js && node --check Juarez-Discord-Bot/src/services/nameCheck.js && node --check Juarez-Discord-Bot/src/services/ocrService.js && node --check Juarez-Discord-Bot/src/services/statsParser.js && node --check Juarez-Discord-Bot/src/services/statsView.js"
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "check": "node --check src/index.js && node --check src/database/db.js && node --check src/handlers/interactions.js && node --check src/handlers/messageHandler.js && node --check src/services/permissions.js && node --check src/services/nameCheck.js && node --check src/services/ocrService.js && node --check src/services/statsParser.js && node --check src/services/statsView.js"
   },
   "dependencies": {
     "better-sqlite3": "^11.8.1",
