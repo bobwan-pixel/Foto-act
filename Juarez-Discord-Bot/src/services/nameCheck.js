@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const rules = JSON.parse(fs.readFileSync(path.join(__dirname, '../../config/name-rules.json'), 'utf8'));
+const { setting } = require('../database/db');
 
 function normalize(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -34,6 +35,9 @@ function checkName(raw) {
   if (hasEnglishFirst && hasEnglishFamily) {
     return { result: 'NOT MATCH', reason: 'Both name parts match the configured English-name pattern; staff review may override.' };
   }
-  return { result: 'NEEDS REVIEW', reason: 'Insufficient match in editable RP name rules. No automatic conclusion.' };
+  const mode = setting('name_mode', process.env.NAME_MODE || 'review');
+  return mode === 'strict'
+    ? { result: 'NOT MATCH', reason: 'No configured RP name-pattern match in strict mode.' }
+    : { result: 'NEEDS REVIEW', reason: 'Insufficient match in editable RP name rules. No automatic conclusion.' };
 }
 module.exports = { checkName, normalize };
