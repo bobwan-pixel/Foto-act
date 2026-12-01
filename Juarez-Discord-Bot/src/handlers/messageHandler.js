@@ -28,7 +28,8 @@ async function command(message) {
   if (name === 'help') {
     return safeReply(message, [
       '**JUAREZ BOT COMMANDS**',
-      '`!cekic <UCP> | <Nama_Karakter>` - cek nama IC\n      `!overrideic @anggota PASS / MATCH | alasan` - staff override dengan audit log',
+      '`!cekic <UCP> | <Nama_Karakter>` - cek nama IC',
+      '`!overrideic @anggota PASS / MATCH | alasan` - staff override dengan audit log',
       '`!stats` + lampiran screenshot - OCR di thread sendiri (role APPROVE)',
       '`!approve @anggota` - memberikan role APPROVE (staff terkonfigurasi)',
       '`!addrole @anggota @role` / `!tbrole @anggota @role` - kelola whitelist (role faction)',
