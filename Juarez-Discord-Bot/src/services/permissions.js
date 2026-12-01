@@ -19,7 +19,8 @@ function isDev(member) {
 function canApprove(member) {
   return isDev(member) ||
     hasAnyRole(member, configuredIds('leader_role_ids', 'LEADER_ROLE_IDS')) ||
-    hasAnyRole(member, configuredIds('reviewer_role_ids', 'REVIEWER_ROLE_IDS'));
+    hasAnyRole(member, configuredIds('reviewer_role_ids', 'REVIEWER_ROLE_IDS')) ||
+    hasAnyRole(member, configuredIds('approver_role_ids', 'APPROVER_ROLE_IDS'));
 }
 function isJuarez(member) {
   const id = setting('juarez_role_id', process.env.JUAREZ_ROLE_ID || '');
