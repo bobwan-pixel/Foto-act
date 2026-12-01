@@ -1,0 +1,22 @@
+{
+  "name": "foto-act-juarez-discord-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Root deployment entry for the Juarez Discord bot",
+  "main": "Juarez-Discord-Bot/src/index.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "start": "node Juarez-Discord-Bot/src/index.js",
+    "dev": "node --watch Juarez-Discord-Bot/src/index.js",
+    "check": "node --check Juarez-Discord-Bot/src/index.js && node --check Juarez-Discord-Bot/src/database/db.js && node --check Juarez-Discord-Bot/src/handlers/interactions.js && node --check Juarez-Discord-Bot/src/handlers/messageHandler.js && node --check Juarez-Discord-Bot/src/services/permissions.js && node --check Juarez-Discord-Bot/src/services/nameCheck.js && node --check Juarez-Discord-Bot/src/services/ocrService.js && node --check Juarez-Discord-Bot/src/services/statsParser.js && node --check Juarez-Discord-Bot/src/services/statsView.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "discord.js": "^14.19.3",
+    "dotenv": "^16.4.7",
+    "tesseract.js": "^6.0.1"
+  }
+}
