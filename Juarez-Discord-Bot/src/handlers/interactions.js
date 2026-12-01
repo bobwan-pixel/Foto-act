@@ -1,10 +1,7 @@
-const {
-  ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder,
-  MessageFlags
-} = require('discord.js');
+const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, MessageFlags } = require('discord.js');
 const { db, getSession, updateSession, audit, setting } = require('../database/db');
-const { statsEmbed, statsButtons, statusFor } = require('../services/statsView');
-const { canApprove, isDev } = require('../services/permissions');
+const { statsEmbed, statsButtons } = require('../services/statsView');
+const { canApprove } = require('../services/permissions');
 
 function detailsFor(id) {
   return db.prepare('SELECT * FROM warning_details WHERE session_id=? ORDER BY warning_number').all(id);
@@ -30,7 +27,8 @@ async function refreshTable(interaction, session) {
 function modalField(customId, label, value, style = TextInputStyle.Short, required = true) {
   return new ActionRowBuilder().addComponents(new TextInputBuilder()
     .setCustomId(customId).setLabel(label).setStyle(style).setRequired(required)
-    .setMaxLength(style === TextInputStyle.Paragraph ? 500 : 100).setValue(String(value ?? '').slice(0, style === TextInputStyle.Paragraph ? 500 : 100)));
+    .setMaxLength(style === TextInputStyle.Paragraph ? 500 : 100)
+    .setValue(String(value ?? '').slice(0, style === TextInputStyle.Paragraph ? 500 : 100)));
 }
 async function handleInteraction(interaction) {
   if (interaction.isButton()) {
@@ -48,7 +46,6 @@ async function handleInteraction(interaction) {
       const modal = new ModalBuilder().setCustomId(`stats:edit-modal:${sessionId}`).setTitle('Edit OCR Stats')
         .addComponents(
           modalField('icName','Character Name',data.icName),
-          modalField('ucp','UCP',data.ucp),
           modalField('level','Level',data.level ?? ''),
           modalField('score','Score',data.score),
           modalField('story','Story (ACCEPTED/ON/OFF)',data.story),
@@ -76,13 +73,14 @@ async function handleInteraction(interaction) {
       const published = await channel.send({ embeds: [statsEmbed(data, details)] });
       updateSession(sessionId, { status: 'PUBLISHED', published_at: new Date().toISOString(), result_message_id: published.id });
       audit(interaction.user.id, 'STATS_PUBLISHED', session.user_id, { sessionId, channelId, resultMessageId: published.id });
-      await interaction.update({ content: 'Hasil final berhasil diterbitkan.', embeds: [], components: [] });
-      return;
+      return interaction.update({ content: 'Hasil final berhasil diterbitkan.', embeds: [], components: [] });
     }
     if (action === 'close') {
-      return interaction.reply({ content: 'Yakin menutup sesi tanpa menerbitkan hasil?', components: [{
-        type: 1, components: [{ type: 2, style: 4, label: 'Konfirmasi Close', custom_id: `stats:close-confirm:${sessionId}` }]
-      }], flags: MessageFlags.Ephemeral });
+      return interaction.reply({
+        content: 'Yakin menutup sesi tanpa menerbitkan hasil?',
+        components: [{ type: 1, components: [{ type: 2, style: 4, label: 'Konfirmasi Close', custom_id: `stats:close-confirm:${sessionId}` }] }],
+        flags: MessageFlags.Ephemeral
+      });
     }
     if (action === 'close-confirm') {
       updateSession(sessionId, { status: 'CLOSED', closed_at: new Date().toISOString() });
@@ -102,18 +100,17 @@ async function handleInteraction(interaction) {
       const rawLevel = interaction.fields.getTextInputValue('level').trim();
       const rawWarnings = interaction.fields.getTextInputValue('warnings').trim();
       data.icName = interaction.fields.getTextInputValue('icName').trim() || 'UNREADABLE';
-      data.ucp = interaction.fields.getTextInputValue('ucp').trim() || 'UNREADABLE';
-      data.level = /^\d+$/.test(rawLevel) ? Number(rawLevel) : null;
+      data.level = /^\\d+$/.test(rawLevel) ? Number(rawLevel) : null;
       data.score = interaction.fields.getTextInputValue('score').trim() || 'UNREADABLE';
       data.story = interaction.fields.getTextInputValue('story').trim().toUpperCase() || 'UNKNOWN';
-      data.warnings = /^\d+$/.test(rawWarnings) ? Number(rawWarnings) : null;
+      data.warnings = /^\\d+$/.test(rawWarnings) ? Number(rawWarnings) : null;
       if (data.warnings !== null && data.warnings > 20) return interaction.reply({ content: 'Jumlah warning di atas batas aman 20. Periksa input OCR.', flags: MessageFlags.Ephemeral });
       data.icCheck = 'MANUALLY CONFIRMED';
       updateSession(sessionId, { parsed_data_json: JSON.stringify(data), warning_cursor: 1 });
       db.prepare('DELETE FROM warning_details WHERE session_id=?').run(sessionId);
       for (let i=1; i <= (data.warnings || 0); i++) db.prepare('INSERT INTO warning_details(session_id,warning_number) VALUES(?,?)').run(sessionId,i);
       const refreshed = getSession(sessionId);
-      await interaction.reply({ content: 'Data diperbarui. Periksa kembali tabel.', flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: 'Data diperbarui. UCP OCR tetap dipertahankan dari hasil awal.', flags: MessageFlags.Ephemeral });
       await refreshTable(interaction, refreshed);
       audit(interaction.user.id, 'STATS_EDITED', interaction.user.id, { sessionId });
       return;
