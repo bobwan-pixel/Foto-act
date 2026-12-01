@@ -9,8 +9,8 @@ function detailsFor(id) {
 function canPublish(session) {
   if (!session || session.status === 'PUBLISHED' || session.status === 'CLOSED') return false;
   const data = JSON.parse(session.parsed_data_json);
-  if (!data.icName || data.icName === 'UNREADABLE' || data.level === null ||
-      data.score === 'UNREADABLE' || data.story === 'UNKNOWN' || data.warnings === null) return false;
+      data.level = rawLevel !== '' && Number.isInteger(Number(rawLevel)) ? Number(rawLevel) : null;
+      data.warnings = rawWarnings !== '' && Number.isInteger(Number(rawWarnings)) ? Number(rawWarnings) : null;
   const details = detailsFor(session.session_id);
   return details.length === session.warning_count &&
     details.every(x => x.warning_type?.trim() && x.action_taken?.trim());
@@ -100,10 +100,10 @@ async function handleInteraction(interaction) {
       const rawLevel = interaction.fields.getTextInputValue('level').trim();
       const rawWarnings = interaction.fields.getTextInputValue('warnings').trim();
       data.icName = interaction.fields.getTextInputValue('icName').trim() || 'UNREADABLE';
-      data.level = /^\\d+$/.test(rawLevel) ? Number(rawLevel) : null;
+      data.level = rawLevel !== '' && Number.isInteger(Number(rawLevel)) ? Number(rawLevel) : null;
       data.score = interaction.fields.getTextInputValue('score').trim() || 'UNREADABLE';
       data.story = interaction.fields.getTextInputValue('story').trim().toUpperCase() || 'UNKNOWN';
-      data.warnings = /^\\d+$/.test(rawWarnings) ? Number(rawWarnings) : null;
+      data.warnings = rawWarnings !== '' && Number.isInteger(Number(rawWarnings)) ? Number(rawWarnings) : null;
       if (data.warnings !== null && data.warnings > 20) return interaction.reply({ content: 'Jumlah warning di atas batas aman 20. Periksa input OCR.', flags: MessageFlags.Ephemeral });
       data.icCheck = 'MANUALLY CONFIRMED';
       updateSession(sessionId, { parsed_data_json: JSON.stringify(data), warning_cursor: 1 });
