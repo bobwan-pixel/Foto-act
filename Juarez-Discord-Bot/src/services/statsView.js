@@ -2,8 +2,9 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('
 const { setting } = require('../database/db');
 
 function statusFor(data) {
-  const minLevel = Number(setting('min_level', process.env.MIN_LEVEL || 0));
-  const levelCheck = data.level === null ? 'REVIEW' : data.level >= minLevel ? 'PASS' : 'FAIL';
+  const minLevelRaw = setting('min_level', process.env.MIN_LEVEL || '');
+  const minLevel = minLevelRaw === '' ? null : Number(minLevelRaw);
+  const levelCheck = data.level === null || minLevel === null ? 'REVIEW' : data.level >= minLevel ? 'PASS' : 'FAIL';
   const storyCheck = data.story === 'UNKNOWN' ? 'REVIEW' : ['ACCEPTED','ON'].includes(data.story) ? 'PASS' : 'FAIL';
   const warningCheck = data.warnings === null ? 'NEEDS DETAILS' : data.warnings === 0 ? 'CLEAR' : 'NEEDS DETAILS';
   const overall = [levelCheck, storyCheck].includes('FAIL') ? 'REVIEW REQUIRED' : 'WAITING FOR CONFIRMATION';
