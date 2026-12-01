@@ -83,6 +83,10 @@ async function command(message) {
       const buffer = Buffer.from(await response.arrayBuffer());
       const text = await recognize(buffer);
       const data = parseStats(text);
+      if (data.warnings !== null && data.warnings > 20) {
+        await status.edit('OCR mendeteksi lebih dari 20 warning/warm. Batas otomatis adalah 20; minta reviewer memeriksa screenshot dan koreksi secara manual.');
+        return;
+      }
       const previous = db.prepare('SELECT * FROM ic_checks WHERE user_id=? ORDER BY id DESC LIMIT 1').get(message.author.id);
       data.icCheck = previous
         ? (previous.ic_name.toLowerCase().replace(/[_ -]/g,'') === String(data.icName).toLowerCase().replace(/[_ -]/g,'') ? previous.result : 'MISMATCH / REVIEW')
