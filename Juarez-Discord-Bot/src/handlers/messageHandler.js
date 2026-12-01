@@ -1,5 +1,5 @@
 const crypto = require('node:crypto');
-const { EmbedBuilder, MessageFlags } = require('discord.js');
+const { EmbedBuilder } = require('discord.js');
 const { db, setting, saveSetting, audit, getSession } = require('../database/db');
 const { checkName } = require('../services/nameCheck');
 const { recognize } = require('../services/ocrService');
@@ -13,7 +13,7 @@ function roleIdList(text) {
   return [...text.matchAll(/<@&?(\d{15,22})>/g)].map(x => x[1]);
 }
 function memberIdList(text) {
-  return [...text.matchAll(/<@!?([0-9]{15,22})>/g)].map(x => x[1]);
+  return [...text.matchAll(/<@!?(\d{15,22})>/g)].map(x => x[1]);
 }
 async function safeReply(message, content) {
   return message.reply({ content, allowedMentions: { repliedUser: false } });
@@ -29,11 +29,11 @@ async function command(message) {
     return safeReply(message, [
       '**JUAREZ BOT COMMANDS**',
       '`!cekic <UCP> | <Nama_Karakter>` - cek nama IC',
-      '`!stats` + screenshot - OCR di thread sendiri (role APPROVE)',
-      '`!approve @anggota` - grant role APPROVE (staff)',
+      '`!stats` + lampiran screenshot - OCR di thread sendiri (role APPROVE)',
+      '`!approve @anggota` - memberikan role APPROVE (staff terkonfigurasi)',
       '`!addrole @anggota @role` / `!tbrole @anggota @role` - kelola whitelist (role faction)',
       '`!config` - lihat konfigurasi non-rahasia (DEV)',
-      'Setup DEV: !setdevrole, !setreviewerrole, !setleaderrole, !setjuarezrole, !setapproverole, !setapprovers, !setmanagedroles, !setresultchannel, !setminlevel, !setnamemode'
+      'Setup: !setdevrole, !setreviewerrole, !setleaderrole, !setjuarezrole, !setapproverole, !setapprovers, !setmanagedroles, !setresultchannel, !setminlevel, !setnamemode'
     ].join('\n'));
   }
 
@@ -43,7 +43,7 @@ async function command(message) {
     const [ucp, icName] = parts;
     if (ucp.length > 32 || icName.length > 48) return safeReply(message, 'UCP atau nama karakter terlalu panjang.');
     const result = checkName(icName);
-    db.prepare(`INSERT INTO ic_checks(user_id,ucp,ic_name,result,reason) VALUES(?,?,?,?,?)`)
+    db.prepare('INSERT INTO ic_checks(user_id,ucp,ic_name,result,reason) VALUES(?,?,?,?,?)')
       .run(message.author.id, ucp, icName, result.result, result.reason);
     db.prepare(`INSERT INTO users(discord_user_id,ucp,ic_name) VALUES(?,?,?)
       ON CONFLICT(discord_user_id) DO UPDATE SET ucp=excluded.ucp,ic_name=excluded.ic_name`)
@@ -63,7 +63,14 @@ async function command(message) {
   if (name === 'stats') {
     if (!hasApprove(message.member)) return safeReply(message, 'Akses ditolak. Minta DEV/LEADER/REVIEWER menjalankan !approve terlebih dahulu.');
     if (!message.channel.isThread()) return safeReply(message, 'Buat thread sendiri di channel Juarez, lalu kirim !stats beserta screenshot dalam pesan yang sama.');
+    if (message.channel.ownerId && message.channel.ownerId !== message.author.id) {
+      return safeReply(message, 'Thread ini bukan thread yang lo buat. Buat thread sendiri untuk mengirim stats.');
+    }
     if (!message.attachments.size) return safeReply(message, 'Lampirkan screenshot stats pada pesan !stats yang sama.');
+    const timeoutMs = Math.max(5, Number(setting('session_timeout_minutes', process.env.SESSION_TIMEOUT_MINUTES || 30))) * 60 * 1000;
+    const cutoff = new Date(Date.now() - timeoutMs).toISOString();
+    db.prepare("UPDATE stats_sessions SET status='CLOSED',closed_at=CURRENT_TIMESTAMP WHERE user_id=? AND status NOT IN ('PUBLISHED','CLOSED') AND created_at < ?")
+      .run(message.author.id, cutoff);
     const active = db.prepare("SELECT session_id FROM stats_sessions WHERE user_id=? AND status NOT IN ('PUBLISHED','CLOSED')").get(message.author.id);
     if (active) return safeReply(message, 'Lo masih punya sesi stats aktif. Selesaikan atau Close sesi sebelumnya.');
     const attachment = message.attachments.find(a => /^image\/(png|jpe?g|webp)$/i.test(a.contentType || '') || /\.(png|jpe?g|webp)$/i.test(a.name || ''));
@@ -80,7 +87,6 @@ async function command(message) {
       data.icCheck = previous
         ? (previous.ic_name.toLowerCase().replace(/[_ -]/g,'') === String(data.icName).toLowerCase().replace(/[_ -]/g,'') ? previous.result : 'MISMATCH / REVIEW')
         : 'NOT VERIFIED';
-      if (data.warnings === null) data.warnings = null;
       const sessionId = crypto.randomUUID();
       const warningCount = Math.min(Math.max(data.warnings || 0, 0), 20);
       db.prepare(`INSERT INTO stats_sessions(session_id,user_id,thread_id,screenshot_message_id,parsed_data_json,status,warning_count)
@@ -102,7 +108,7 @@ async function command(message) {
   }
 
   if (name === 'approve') {
-    if (!canApprove(message.member)) return safeReply(message, 'Akses ditolak. Hanya DEV/LEADER/REVIEWER terkonfigurasi yang boleh approve.');
+    if (!canApprove(message.member)) return safeReply(message, 'Akses ditolak. Hanya DEV/LEADER/REVIEWER/approver terkonfigurasi yang boleh approve.');
     const targetId = memberIdList(rest)[0];
     if (!targetId) return safeReply(message, usage('approve @anggota'));
     const roleId = setting('approve_role_id', process.env.APPROVE_ROLE_ID || '');
@@ -134,9 +140,15 @@ async function command(message) {
     const target = await message.guild.members.fetch(targetId).catch(() => null);
     const botMember = message.guild.members.me;
     if (!role || !target) return safeReply(message, 'Target member atau role tidak ditemukan.');
-    if (role.id === setting('juarez_role_id', process.env.JUAREZ_ROLE_ID || '') ||
-        role.id === setting('approve_role_id', process.env.APPROVE_ROLE_ID || '') ||
-        role.managed || role.permissions.bitfield !== 0n) return safeReply(message, 'Role terlarang untuk dikelola.');
+    const protectedIds = [
+      setting('juarez_role_id', process.env.JUAREZ_ROLE_ID || ''),
+      setting('approve_role_id', process.env.APPROVE_ROLE_ID || ''),
+      ...[...process.env.DEV_ROLE_IDS || ''.split(',')]
+    ];
+    const dangerous = ['Administrator','ManageGuild','ManageRoles','ManageChannels','ManageWebhooks','BanMembers','KickMembers','ManageMessages','MentionEveryone'];
+    if (protectedIds.includes(role.id) || role.managed || dangerous.some(permission => role.permissions.has(permission))) {
+      return safeReply(message, 'Role terlarang untuk dikelola.');
+    }
     if (!botMember.permissions.has('ManageRoles') || botMember.roles.highest.comparePositionTo(role) <= 0)
       return safeReply(message, 'Bot perlu Manage Roles dan hierarchy di atas role target.');
     if (target.id === message.author.id) return safeReply(message, 'Tidak bisa mengubah role diri sendiri.');
@@ -150,7 +162,7 @@ async function command(message) {
 
   if (name === 'config') {
     if (!isDev(message.member)) return safeReply(message, 'Command ini khusus DEV atau owner server.');
-    const keys = ['dev_role_ids','reviewer_role_ids','leader_role_ids','juarez_role_id','approve_role_id','managed_role_ids','result_channel_id','min_level','name_mode'];
+    const keys = ['dev_role_ids','reviewer_role_ids','leader_role_ids','approver_role_ids','juarez_role_id','approve_role_id','managed_role_ids','result_channel_id','min_level','name_mode'];
     const lines = keys.map(k => `${k}: ${setting(k, process.env[k.toUpperCase()] || '(not set)')}`);
     return safeReply(message, '```\n' + lines.join('\n') + '\n```');
   }
