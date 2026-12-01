@@ -76,7 +76,7 @@ Setup commands:
 ID role/channel bisa disalin dengan Developer Mode Discord aktif. Jangan isi ID contoh atau menebak ID.
 
 ## Commands
-- `!cekic UCP | Character_Name`: hasil otomatis di channel yang sama. Pola nama bisa diedit di `config/name-rules.json`. Nama bukan bukti identitas atau etnis nyata. Hasil ambigu masuk NEEDS REVIEW.
+- `!cekic UCP | Character_Name`: hasil otomatis di channel yang sama.\n- `!overrideic @anggota PASS / MATCH | alasan`: staff yang berwenang dapat override hasil IC terakhir; alasan dan pelaku dicatat di audit log. Pola nama bisa diedit di `config/name-rules.json`. Nama bukan bukti identitas atau etnis nyata. Hasil ambigu masuk NEEDS REVIEW.
 - `!approve @anggota`: hanya DEV/LEADER/REVIEWER terkonfigurasi atau owner. Member menerima role APPROVE.
 - `!stats` + screenshot: hanya pemegang role APPROVE dan wajib dijalankan di thread yang dibuat anggota. Lampirkan gambar dalam pesan command yang sama.
 - `!addrole @anggota @role` dan `!tbrole @anggota @role`: hanya pemegang role Cartel De Juàrez, target role harus ada di whitelist.
