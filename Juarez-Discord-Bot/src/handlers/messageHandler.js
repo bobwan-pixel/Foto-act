@@ -143,8 +143,11 @@ async function command(message) {
     const protectedIds = [
       setting('juarez_role_id', process.env.JUAREZ_ROLE_ID || ''),
       setting('approve_role_id', process.env.APPROVE_ROLE_ID || ''),
-      ...[...process.env.DEV_ROLE_IDS || ''.split(',')]
-    ];
+      ...String(setting('dev_role_ids', process.env.DEV_ROLE_IDS || '')).split(','),
+      ...String(setting('leader_role_ids', process.env.LEADER_ROLE_IDS || '')).split(','),
+      ...String(setting('reviewer_role_ids', process.env.REVIEWER_ROLE_IDS || '')).split(','),
+      ...String(setting('approver_role_ids', '')).split(',')
+    ].filter(Boolean);
     const dangerous = ['Administrator','ManageGuild','ManageRoles','ManageChannels','ManageWebhooks','BanMembers','KickMembers','ManageMessages','MentionEveryone'];
     if (protectedIds.includes(role.id) || role.managed || dangerous.some(permission => role.permissions.has(permission))) {
       return safeReply(message, 'Role terlarang untuk dikelola.');
