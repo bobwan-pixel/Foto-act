@@ -9,8 +9,8 @@ function detailsFor(id) {
 function canPublish(session) {
   if (!session || session.status === 'PUBLISHED' || session.status === 'CLOSED') return false;
   const data = JSON.parse(session.parsed_data_json);
-      data.level = rawLevel !== '' && Number.isInteger(Number(rawLevel)) ? Number(rawLevel) : null;
-      data.warnings = rawWarnings !== '' && Number.isInteger(Number(rawWarnings)) ? Number(rawWarnings) : null;
+  if (!data.icName || data.icName === 'UNREADABLE' || data.level === null ||
+      data.score === 'UNREADABLE' || data.story === 'UNKNOWN' || data.warnings === null) return false;
   const details = detailsFor(session.session_id);
   return details.length === session.warning_count &&
     details.every(x => x.warning_type?.trim() && x.action_taken?.trim());
